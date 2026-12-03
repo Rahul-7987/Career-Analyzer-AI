@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8 hero-copy">
+        <h1 class="fw-black">CareerAnalyzer AI</h1>
+        <p class="lead mt-3">Upload a resume file or image, extract skills with AI OCR, estimate ATS compatibility, compare with job roles, and get explainable career improvement guidance.</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="btn btn-light btn-lg" href="{{ url_for('resume.upload') }}"><i data-lucide="rocket"></i> Start Analysis</a>
+          {% if session.get('user_id') %}
+            <a class="btn btn-outline-light btn-lg" href="{{ url_for('resume.dashboard') }}"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+          {% else %}
+            <a class="btn btn-outline-light btn-lg" href="{{ url_for('auth.login') }}"><i data-lucide="log-in"></i> Login</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="hero-panel">
+          <div><span>Resume Score</span><strong>0-100</strong></div>
+          <div><span>ATS Estimate</span><strong>Fast</strong></div>
+          <div><span>Job Match</span><strong>Role wise</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="section-heading">
+      <span class="eyebrow text-success">Workflow</span>
+      <h2>From resume upload to career gap report</h2>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4"><div class="content-card feature-card h-100"><i data-lucide="file-search"></i><h5>Explainable NLP</h5><p class="text-muted mb-0">PDF/image extraction, skill dictionaries, keyword matching, TF-IDF, and cosine similarity.</p></div></div>
+      <div class="col-md-4"><div class="content-card feature-card h-100"><i data-lucide="shield-check"></i><h5>ATS Estimate</h5><p class="text-muted mb-0">Sections, keywords, contact details, length, and formatting indicators are scored transparently.</p></div></div>
+      <div class="col-md-4"><div class="content-card feature-card h-100"><i data-lucide="route"></i><h5>Career Gap Report</h5><p class="text-muted mb-0">Current skills are compared with target roles to produce practical next steps.</p></div></div>
+    </div>
+  </div>
+</section>
+<section class="section section-muted">
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <div class="eyebrow text-success">Target roles</div>
+        <h2 class="mb-1">Compare your resume with real career paths</h2>
+        <p class="text-muted mb-0">Pick a role during upload or paste a job description for custom matching.</p>
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('resume.upload') }}"><i data-lucide="file-up"></i> Upload Resume</a>
+    </div>
+    <div class="row g-3">
+      {% for role in roles %}
+        <div class="col-md-6 col-lg-4">
+          <div class="content-card role-card h-100">
+            <h5><i data-lucide="briefcase-business"></i> {{ role.role_name }}</h5>
+            <p class="text-muted mb-0">{{ role.description[:120] }}{% if role.description|length > 120 %}...{% endif %}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

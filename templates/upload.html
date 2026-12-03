@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Upload Resume{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <div class="eyebrow text-success">Resume analysis</div>
+        <h2 class="mb-1">Upload and compare</h2>
+        <p class="text-muted mb-0">Choose a resume file, select a target role, or paste a job description for custom matching.</p>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="panel p-4 p-lg-5">
+          <form method="post" enctype="multipart/form-data" class="mt-3 analysis-form">
+            <label class="upload-zone mb-4">
+              <i data-lucide="file-up"></i>
+              <span class="upload-title">Choose Resume</span>
+              <span class="upload-subtitle file-status">PDF, DOCX, TXT, JPG, PNG, or WEBP, maximum 5 MB</span>
+              <input class="form-control resume-file-input" type="file" name="resume" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png,image/webp" required>
+            </label>
+            <label class="form-label">Target Job Role</label>
+            <select class="form-select mb-3" name="job_role_id">
+              <option value="">Use only pasted Job Description</option>
+              {% for role in roles %}
+                <option value="{{ role.id }}">{{ role.role_name }}</option>
+              {% endfor %}
+            </select>
+            <label class="form-label">Custom Role Name</label>
+            <input class="form-control mb-3" name="custom_role_name" placeholder="Example: MERN Stack Intern, Data Analyst Fresher">
+            <label class="form-label">Optional Job Description</label>
+            <textarea class="form-control mb-3" name="job_description" placeholder="Paste job description here..."></textarea>
+            <div class="analysis-option mb-3">
+              <div>
+                <strong>AI Analysis Report</strong>
+                <span>AI generates the resume score, ATS estimate, role match, evidence review, rewrite suggestions, and interview questions.</span>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-lg w-100 analysis-submit" data-loading-text="Uploading and analyzing..."><i data-lucide="scan-search"></i> Analyze Resume</button>
+            <div class="processing-note mt-3" aria-live="polite">
+              <div class="spinner-border spinner-border-sm" role="status"></div>
+              <span>Resume uploaded. Extracting text, matching skills, and generating the AI review...</span>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="content-card p-4 mb-3">
+          <h5>What You Get</h5>
+          <div class="check-list">
+            <div><i data-lucide="check"></i><span>AI-generated resume score, ATS estimate, and role match</span></div>
+            <div><i data-lucide="check"></i><span>Detected, matched, and missing skills</span></div>
+            <div><i data-lucide="check"></i><span>AI re-check for the same resume against another role</span></div>
+            <div><i data-lucide="check"></i><span>AI action plan, career recommendations, and learning plan</span></div>
+          </div>
+        </div>
+        <div class="content-card p-4">
+          <h5>Upload Rules</h5>
+          <div class="rule-list">
+            <span>PDF</span>
+            <span>DOCX</span>
+            <span>TXT</span>
+            <span>JPG</span>
+            <span>PNG</span>
+            <span>WEBP</span>
+            <span>Max 5 MB</span>
+            <span>No password</span>
+            <span>AI OCR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

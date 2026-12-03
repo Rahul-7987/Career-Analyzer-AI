@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="panel auth-panel p-4 p-lg-5">
+          <div class="auth-icon"><i data-lucide="user-plus"></i></div>
+          <h3>Create Account</h3>
+          <p class="text-muted">Create a student/job-seeker profile to save resume analyses.</p>
+          <form method="post" class="mt-3">
+            <label class="form-label">Name</label>
+            <input class="form-control mb-3" name="name" required>
+            <label class="form-label">Email</label>
+            <input class="form-control mb-3" name="email" type="email" required>
+            <label class="form-label">Password</label>
+            <input class="form-control mb-3" name="password" type="password" minlength="6" required>
+            <button class="btn btn-primary w-100"><i data-lucide="user-check"></i> Register</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

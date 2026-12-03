@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Resume Analysis{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <div class="eyebrow text-success">Analysis report</div>
+        <h2 class="mb-1">Resume Analysis</h2>
+        <p class="text-muted mb-0">
+          Target: {{ details.target_name }}{% if details.role_was_inferred %} (auto-selected from your skills){% endif %}.
+          Similarity: {{ details.tfidf_similarity }}%.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="{{ url_for('main.landing') }}"><i data-lucide="home"></i> Home</a>
+        <a class="btn btn-outline-secondary" href="{{ url_for('resume.dashboard') }}"><i data-lucide="arrow-left"></i> Dashboard</a>
+        <a class="btn btn-primary" href="{{ url_for('resume.upload') }}"><i data-lucide="upload"></i> Upload Another File</a>
+      </div>
+    </div>
+
+    <div class="report-summary mb-4">
+      <div>
+        <span>Target role</span>
+        <strong>{{ details.target_name }}</strong>
+      </div>
+      <div>
+        <span>Top priority</span>
+        <strong>{{ details.missing_skills[0] if details.missing_skills else 'Maintain quality' }}</strong>
+      </div>
+      <div>
+        <span>Resume length</span>
+        <strong>{{ details.word_count }} words</strong>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><div class="metric-card"><div class="metric-top"><span>Resume Score</span><i data-lucide="badge-check"></i></div><div class="metric-value">{{ details.resume_score }}/100</div><div class="metric-note">{{ details.resume_band }}</div><div class="mini-bar"><span style="width: {{ details.resume_score }}%"></span></div></div></div>
+      <div class="col-md-3"><div class="metric-card"><div class="metric-top"><span>ATS Estimate</span><i data-lucide="shield-check"></i></div><div class="metric-value">{{ details.ats_score }}/100</div><div class="metric-note">{{ details.ats_band }}</div><div class="mini-bar"><span style="width: {{ details.ats_score }}%"></span></div></div></div>
+      <div class="col-md-3"><div class="metric-card"><div class="metric-top"><span>Job Match</span><i data-lucide="target"></i></div><div class="metric-value">{{ details.job_match_score }}%</div><div class="metric-note">{{ details.job_match_band }}</div><div class="mini-bar"><span style="width: {{ details.job_match_score }}%"></span></div></div></div>
+      <div class="col-md-3"><div class="metric-card"><div class="metric-top"><span>Skills Found</span><i data-lucide="layers-3"></i></div><div class="metric-value">{{ details.detected_skills|length }}</div><div class="metric-note">{{ details.missing_skills|length }} missing</div></div></div>
+    </div>
+
+    <div class="report-strip mb-4">
+      <div><span>Matched</span><strong>{{ details.matched_skills|length }}</strong></div>
+      <div><span>Missing</span><strong>{{ details.missing_skills|length }}</strong></div>
+      <div><span>Career Options</span><strong>{{ details.career_recommendations|length }}</strong></div>
+      <div><span>Suggestions</span><strong>{{ details.improvement_suggestions|length }}</strong></div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-4">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="activity"></i> Evidence Signals</h5>
+          <div class="info-grid">
+            <div><span>Action bullets</span><strong>{{ details.bullet_quality.action_bullets }}/{{ details.bullet_quality.total }}</strong></div>
+            <div><span>Metric bullets</span><strong>{{ details.bullet_quality.metric_bullets }}/{{ details.bullet_quality.total }}</strong></div>
+            <div><span>Action verbs</span><strong>{{ details.action_verb_count }}</strong></div>
+            <div><span>Project proof</span><strong>{{ 'GitHub found' if details.links.github else 'GitHub missing' }}</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="shield-alert"></i> Score Risks</h5>
+          <div class="check-list">
+            {% for item in details.score_explanation.risk_flags %}
+              <div><i data-lucide="alert-circle"></i><span>{{ item }}</span></div>
+            {% else %}
+              <div><i data-lucide="check"></i><span>No major scoring risks detected.</span></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="search-check"></i> Proven Signals</h5>
+          <div class="check-list">
+            {% for item in details.score_explanation.positive_signals %}
+              <div><i data-lucide="check"></i><span>{{ item }}</span></div>
+            {% else %}
+              <div><i data-lucide="alert-circle"></i><span>Add stronger proof to unlock positive signals.</span></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel p-4 mb-4">
+      <h5><i data-lucide="refresh-cw"></i> Check This Resume For Another Role</h5>
+      <form method="post" action="{{ url_for('resume.reanalyze', resume_id=analysis.resume.id) }}" class="row g-3 mt-1 analysis-form">
+        <div class="col-md-4">
+          <label class="form-label">Target Job Role</label>
+          <select class="form-select" name="job_role_id">
+            <option value="">Use pasted Job Description</option>
+            {% for role in roles %}
+              <option value="{{ role.id }}">{{ role.role_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Custom Role Name</label>
+          <input class="form-control" name="custom_role_name" placeholder="Example: Backend Intern">
+        </div>
+        <div class="col-md-4 d-grid align-items-end">
+          <button class="btn btn-primary analysis-submit" data-loading-text="Re-checking..."><i data-lucide="scan-search"></i> Re-check Resume</button>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Optional Job Description</label>
+          <textarea class="form-control recheck-textarea" name="job_description" placeholder="Paste another job description here..."></textarea>
+        </div>
+        <div class="col-12">
+          <div class="analysis-option">
+            <div>
+              <strong>AI Analysis Report</strong>
+              <span>AI will generate a fresh score, ATS estimate, role fit, and recruiter-style report for this role.</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="processing-note" aria-live="polite">
+            <div class="spinner-border spinner-border-sm" role="status"></div>
+            <span>Running a fresh role match and AI review...</span>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6"><div class="panel p-4"><h5>Resume Score Breakdown</h5><div class="chart-box"><canvas id="scoreChart"></canvas></div></div></div>
+      <div class="col-lg-6"><div class="panel p-4"><h5>Matched vs Missing Skills</h5><div class="chart-box"><canvas id="matchChart"></canvas></div></div></div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="thumbs-up"></i> Strengths</h5>
+          <div class="check-list">{% for item in details.strengths %}<div><i data-lucide="check"></i><span>{{ item }}</span></div>{% endfor %}</div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="clipboard-list"></i> Priority Action Plan</h5>
+          <div class="action-list">
+            {% for item in details.action_plan %}
+              <div><strong>{{ loop.index }}. {{ item.title }}</strong><p>{{ item.detail }}</p></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel p-4 mt-4">
+      <h5><i data-lucide="bot"></i> AI Resume Report</h5>
+      {% if details.ai_feedback.enabled %}
+        <p class="text-muted">{{ details.ai_feedback.summary }}</p>
+        {% if details.ai_feedback.overall_assessment %}
+          <div class="alert alert-success mb-4">{{ details.ai_feedback.overall_assessment }}</div>
+        {% endif %}
+        <div class="row g-4">
+          <div class="col-lg-4">
+            <h6>AI Strengths</h6>
+            <div class="number-list">{% for item in details.ai_feedback.strengths %}<div><span>{{ loop.index }}</span><p>{{ item }}</p></div>{% endfor %}</div>
+          </div>
+          <div class="col-lg-4">
+            <h6>AI Weaknesses</h6>
+            <div class="number-list">{% for item in details.ai_feedback.weaknesses %}<div><span>{{ loop.index }}</span><p>{{ item }}</p></div>{% endfor %}</div>
+          </div>
+          <div class="col-lg-4">
+            <h6>ATS Notes</h6>
+            <div class="number-list">{% for item in details.ai_feedback.ats_notes %}<div><span>{{ loop.index }}</span><p>{{ item }}</p></div>{% endfor %}</div>
+          </div>
+        </div>
+        <div class="row g-4 mt-1">
+          <div class="col-lg-4">
+            <h6>Rewrite Suggestions</h6>
+            <div class="number-list">{% for item in details.ai_feedback.rewrite_suggestions %}<div><span>{{ loop.index }}</span><p>{{ item }}</p></div>{% endfor %}</div>
+          </div>
+          <div class="col-lg-4">
+            <h6>Role Fit Notes</h6>
+            <div class="number-list">{% for item in details.ai_feedback.role_fit_notes %}<div><span>{{ loop.index }}</span><p>{{ item }}</p></div>{% endfor %}</div>
+          </div>
+          <div class="col-lg-4">
+            <h6>Interview Questions</h6>
+            <div class="number-list">{% for item in details.ai_feedback.interview_questions %}<div><span>{{ loop.index }}</span><p>{{ item }}</p></div>{% endfor %}</div>
+          </div>
+        </div>
+        {% if details.ai_feedback.keyword_recommendations %}
+          <h6 class="mt-3">Keywords To Add Truthfully</h6>
+          {% for keyword in details.ai_feedback.keyword_recommendations %}<span class="badge badge-skill me-1 mb-2">{{ keyword }}</span>{% endfor %}
+        {% endif %}
+      {% else %}
+        <p class="text-muted mb-0">{{ details.ai_feedback.error }}</p>
+      {% endif %}
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="sparkles"></i> Detected Skills</h5>
+          {% for skill in details.detected_skills %}<span class="badge badge-skill me-1 mb-2">{{ skill }}</span>{% else %}<p class="text-muted">No configured skills detected.</p>{% endfor %}
+          {% if details.score_explanation.weak_skill_evidence %}
+            <h5 class="mt-4"><i data-lucide="search-x"></i> Skills Needing Proof</h5>
+            {% for skill in details.score_explanation.weak_skill_evidence %}<span class="badge badge-warning-proof me-1 mb-2">{{ skill }}</span>{% endfor %}
+          {% endif %}
+          <h5 class="mt-4"><i data-lucide="alert-triangle"></i> Missing Skills</h5>
+          {% for skill in details.missing_skills %}<span class="badge badge-missing me-1 mb-2">{{ skill }}</span>{% else %}<p class="text-muted">No required missing skills found.</p>{% endfor %}
+          {% if details.partial_matches %}
+            <h5 class="mt-4"><i data-lucide="git-compare-arrows"></i> Partial Match</h5>
+            <ul class="mb-0 text-muted">{% for item in details.partial_matches %}<li>{{ item }}</li>{% endfor %}</ul>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="id-card"></i> Personal Information</h5>
+          <div class="info-grid mb-4">
+            <div><span>Name</span><strong>{{ details.contact.name }}</strong></div>
+            <div><span>Email</span><strong>{{ details.contact.email }}</strong></div>
+            <div><span>Phone</span><strong>{{ details.contact.phone }}</strong></div>
+          </div>
+          <h5><i data-lucide="list-checks"></i> ATS Analysis</h5>
+          <div class="check-list">{% for reason in details.ats_reasons %}<div><i data-lucide="check"></i><span>{{ reason }}</span></div>{% endfor %}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6">
+        <div class="panel p-4">
+          <h5><i data-lucide="route"></i> Skill Gap</h5>
+          <div class="table-responsive">
+            <table class="table clean-table">
+              <thead><tr><th>Skill</th><th>Level</th><th>Priority</th></tr></thead>
+              <tbody>{% for row in details.skill_gap %}<tr><td class="fw-semibold">{{ row.skill }}</td><td><span class="status-pill">{{ row.level }}</span></td><td>{{ row.priority }}</td></tr>{% endfor %}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="panel p-4">
+          <h5><i data-lucide="briefcase-business"></i> Career Recommendations</h5>
+          {% for item in details.career_recommendations %}
+            <div class="d-flex justify-content-between"><span>{{ loop.index }}. {{ item.role }}</span><strong>{{ item.score }}%</strong></div>
+            <div class="progress mb-2"><div class="progress-bar bg-success" style="width: {{ item.score }}%"></div></div>
+          {% else %}<p class="text-muted">Upload a richer resume to receive role recommendations.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6"><div class="panel p-4"><h5><i data-lucide="graduation-cap"></i> Learning Recommendations</h5><div class="number-list">{% for item in details.learning_recommendations %}<div><span>{{ loop.index }}</span><p>{{ item }}</p></div>{% else %}<p class="text-muted mb-0">No missing target skills found.</p>{% endfor %}</div></div></div>
+      <div class="col-lg-6"><div class="panel p-4"><h5><i data-lucide="wand-sparkles"></i> Resume Improvement Suggestions</h5><div class="number-list">{% for item in details.improvement_suggestions %}<div><span>{{ loop.index }}</span><p>{{ item }}</p></div>{% endfor %}</div></div></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+makeChart("scoreChart", "bar", {{ details.component_scores.keys()|list|tojson }}, {{ details.component_scores.values()|list|tojson }}, "Score");
+makeChart("matchChart", "doughnut", ["Matched", "Missing"], [{{ details.matched_skills|length }}, {{ details.missing_skills|length }}], "Skills");
+</script>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <div class="eyebrow text-success">Admin Control</div>
+        <h2 class="mb-1">Admin Dashboard</h2>
+        <p class="text-muted mb-0">Monitor users, resume uploads, analysis quality, job roles, and skill coverage.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="{{ url_for('main.landing') }}"><i data-lucide="home"></i> Home</a>
+        <a class="btn btn-primary" href="{{ url_for('resume.upload') }}"><i data-lucide="upload"></i> Upload Resume</a>
+      </div>
+    </div>
+
+    <div class="admin-hero mb-4">
+      <div>
+        <div class="eyebrow text-success">Platform health</div>
+        <h3>{{ stats.analyses }} analysis report{{ '' if stats.analyses == 1 else 's' }} generated</h3>
+        <p>Average resume score is {{ score_totals.Resume }}/100, ATS estimate is {{ score_totals.ATS }}/100, and job match average is {{ score_totals['Job Match'] }}%.</p>
+      </div>
+      <div class="admin-score-grid">
+        {% for label, value in score_totals.items() %}
+          <div><span>{{ label }}</span><strong>{{ value }}{% if label == 'Job Match' %}%{% else %}/100{% endif %}</strong></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      {% set icons = {'users': 'users', 'resumes': 'file-text', 'analyses': 'bar-chart-3', 'skills': 'sparkles', 'roles': 'briefcase-business'} %}
+      {% for label, value in stats.items() %}
+        <div class="col-6 col-lg">
+          <div class="metric-card">
+            <div class="metric-top"><span>{{ label|title }}</span><i data-lucide="{{ icons[label] }}"></i></div>
+            <div class="metric-value">{{ value }}</div>
+            <div class="metric-note">Total {{ label }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="gauge"></i> Average Scores</h5>
+          <div class="chart-box admin-chart"><canvas id="adminScoreChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="pie-chart"></i> Skill Categories</h5>
+          <div class="chart-box admin-chart"><canvas id="skillCategoryChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="activity"></i> Recent Score Trend</h5>
+          <div class="chart-box admin-chart"><canvas id="scoreTrendChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-7">
+        <div class="panel p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0"><i data-lucide="clipboard-list"></i> Recent Analysis Reports</h5>
+            <span class="text-muted small">{{ recent_reports|length }} latest</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table clean-table">
+              <thead><tr><th>Candidate</th><th>Target</th><th>Scores</th><th>Date</th></tr></thead>
+              <tbody>
+              {% for report in recent_reports %}
+                <tr>
+                  <td><div class="fw-semibold">{{ report.user }}</div><div class="small text-muted">{{ report.file_name }}</div></td>
+                  <td>{{ report.target }}</td>
+                  <td>
+                    <div class="admin-score-line"><span>Resume</span><strong>{{ report.resume_score }}</strong></div>
+                    <div class="admin-score-line"><span>ATS</span><strong>{{ report.ats_score }}</strong></div>
+                    <div class="admin-score-line"><span>Match</span><strong>{{ report.job_match_score }}%</strong></div>
+                  </td>
+                  <td>{{ report.date }}</td>
+                </tr>
+              {% else %}
+                <tr><td colspan="4" class="text-muted">No analysis reports yet.</td></tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="briefcase-business"></i> Role Skill Coverage</h5>
+          <div class="chart-box admin-chart"><canvas id="roleCoverageChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="plus-circle"></i> Add Skill</h5>
+          <form method="post" action="{{ url_for('admin.add_skill') }}" class="row g-2">
+            <div class="col-md-6"><input class="form-control" name="skill_name" placeholder="Skill name"></div>
+            <div class="col-md-4"><input class="form-control" name="category" placeholder="Category"></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100"><i data-lucide="plus"></i></button></div>
+          </form>
+          <hr>
+          <div class="skill-cloud">
+            {% for skill in skills[:36] %}<span class="badge badge-skill">{{ skill.skill_name }}</span>{% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="panel p-4 h-100">
+          <h5><i data-lucide="folder-plus"></i> Add Job Role</h5>
+          <form method="post" action="{{ url_for('admin.add_role') }}">
+            <input class="form-control mb-2" name="role_name" placeholder="Role name">
+            <textarea class="form-control mb-2 admin-textarea" name="description" placeholder="Description"></textarea>
+            <input class="form-control mb-2" name="required_skills" placeholder="Comma separated required skills">
+            <button class="btn btn-primary"><i data-lucide="plus-circle"></i> Add Role</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6">
+        <div class="panel p-4">
+          <h5><i data-lucide="users"></i> Latest Users</h5>
+          <div class="table-responsive">
+            <table class="table clean-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Admin</th></tr></thead>
+              <tbody>{% for user in users %}<tr><td>{{ user.name }}</td><td>{{ user.email }}</td><td><span class="status-pill">{{ 'Yes' if user.is_admin else 'No' }}</span></td></tr>{% endfor %}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="panel p-4">
+          <h5><i data-lucide="file-clock"></i> Recent Uploads</h5>
+          <div class="table-responsive">
+            <table class="table clean-table">
+              <thead><tr><th>File</th><th>User</th><th>Date</th></tr></thead>
+              <tbody>
+              {% for resume in recent_uploads %}
+                <tr><td>{{ resume.file_name }}</td><td>{{ resume.user.name }}</td><td>{{ resume.upload_date.strftime('%d %b %Y') }}</td></tr>
+              {% else %}
+                <tr><td colspan="3" class="text-muted">No uploads yet.</td></tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+makeChart("adminScoreChart", "bar", {{ score_totals.keys()|list|tojson }}, {{ score_totals.values()|list|tojson }}, "Average");
+makeChart("skillCategoryChart", "doughnut", {{ skill_categories.keys()|list|tojson }}, {{ skill_categories.values()|list|tojson }}, "Skills");
+makeChart("scoreTrendChart", "line", {{ trend_labels|tojson }}, {{ trend_scores|tojson }}, "Resume Score");
+makeChart("roleCoverageChart", "bar", {{ role_skill_counts.keys()|list|tojson }}, {{ role_skill_counts.values()|list|tojson }}, "Skills");
+</script>
+{% endblock %}
